@@ -33,7 +33,7 @@ button:disabled{opacity:.4}
 <button data-k="bolt">البرق</button><button data-k="storm">العاصفة</button><button data-k="shield">درع سحري</button>
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="counter">مضاد</button><button data-k="fast" style="grid-column:3">ضربة</button></div></div>
-<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button></div>
+<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -368,6 +368,17 @@ function start(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}setup();dro
 $('load').onclick=()=>{try{const raw=atob($('code').value.trim()),d=JSON.parse(raw[0]==='{'?raw:decodeURIComponent(raw));
   if(!(d.lv>=1&&d.lv<=1000&&d.gold>=0&&SW[d.sword]&&Array.isArray(d.own)))throw 0;
   Object.assign(S,d);save();setup();hub('رجع تقدمك')}catch(e){$('msg').textContent='الكود غير صحيح، تأكد إنك نسخته كامل'}};
+// Copy the whole save from one device to another over PeerJS
+let sync=null;
+function transfer(code){const note=t=>$('sm').textContent=t;
+  if(!window.Peer)return note('تأكد من النت');if(code==='')return note('اكتب رمز النقل أول');
+  if(sync)sync.destroy();const out=code==null,id=out?String(Math.floor(10000+Math.random()*90000)):code;
+  const peer=sync=out?new Peer('frssync-'+id):new Peer();
+  peer.on('error',()=>note('ما قدرنا نتصل، تأكد من الرمز'));
+  peer.on('open',()=>{if(out)return note('رمز النقل: '+id+'، اكتبه في الجهاز الثاني وخل هذي الصفحة مفتوحة');note('جاري النقل…');
+    peer.connect('frssync-'+id).on('data',d=>{if(!(d&&d.lv>=1&&d.lv<=1000&&d.gold>=0&&SW[d.sword]&&Array.isArray(d.own)))return note('البيانات غير صحيحة');Object.assign(S,d);save();setup();hub('انتقل تقدمك');note('تم النقل');peer.destroy()})});
+  if(out)peer.on('connection',c=>c.on('open',()=>{c.send(S);note('أرسلنا تقدمك')}))}
+$('tx').onclick=()=>transfer(null);$('rx').onclick=()=>transfer($('sc').value.trim());
 $('go').onclick=()=>{if(net){if(!net.host)return;net.go=makeGo();net.me=0;for(const c of net.cs)if(c.open)c.send({go:net.go,you:c.slot})}start()};
 function press(k,on){if(on&&run&&p.hp<=0)return;if(k&&k[0]==='s'&&k.length===2){k=Object.keys(p.sk)[+k[1]];if(!k)return}if(on&&run&&net&&!net.host)send({a:k});keys[k]=on;if(on&&run)doAct(p,k)}
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=v=>{v.preventDefault();b.setPointerCapture(v.pointerId);press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.k,false);b.oncontextmenu=v=>v.preventDefault()});
