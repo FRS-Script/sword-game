@@ -28,7 +28,7 @@ button:disabled{opacity:.4}
 <button data-k="wave">موجة النار</button><button data-k="dash">اندفاع</button><button data-k="heal">شفاء</button>
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="fast" style="grid-column:3">ضربة</button></div></div>
-<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="shop"></div><button id="go"></button></div>
+<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),T=THREE;
@@ -41,7 +41,13 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const c=sky.getContext('2d'),g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#140f2e');g.addColorStop(.4,'#6b2e5c');g.addColorStop(.65,'#f08a4b');g.addColorStop(1,'#6b2e5c');c.fillStyle=g;c.fillRect(0,0,4,256)}
 const scene=new T.Scene();scene.background=new T.CanvasTexture(sky);scene.fog=new T.Fog(0x6b2e5c,16,45);
 const cam=new T.PerspectiveCamera(50,1,.1,100);
-function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+// Landscape while fighting: rotate the whole page if the phone is held upright
+var rot=false;
+function size(){rot=$('pad').style.display==='block'&&innerHeight>innerWidth;
+  const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight;
+  document.body.style.cssText=rot?`position:fixed;top:0;left:${innerWidth}px;width:${w}px;height:${h}px;transform-origin:0 0;transform:rotate(90deg)`:'';
+  R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
 scene.add(new T.HemisphereLight(0xffc9a0,0x33204a,.7));
 const sun=new T.DirectionalLight(0xffb060,1);sun.position.set(-6,8,-4);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
@@ -173,25 +179,30 @@ function finish(won){
 function item(label,cost,fn,off){const b=document.createElement('button');b.textContent=label+(cost?' ('+cost+')':'');b.disabled=off||S.gold<cost;
   b.onclick=()=>{S.gold-=cost;fn();save();setup();hub('منطقة البداية')};$('shop').append(b)}
 function hub(t){
-  $('hub').style.display='block';$('pad').style.display='none';
+  $('hub').style.display='block';$('pad').style.display='none';size();
   $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent='الذهب: '+S.gold+'، صحتك: '+p.max;$('shop').textContent='';
   SW.forEach(([n,c],i)=>{const has=S.own.includes(i);item(S.sword===i?n+' ✓':n,has?0:c,()=>{if(!has)S.own.push(i);S.sword=i},S.sword===i)});
   for(const k in SK){const has=S.sk[k];item(SK[k][0]+(has?' ✓':''),has?0:SK[k][1],()=>S.sk={...S.sk,[k]:true},has)}
   item('صقل السيف '+(S.edge+1),80+S.edge*60,()=>S.edge++);
   item('درع '+(S.armor+1),80+S.armor*60,()=>S.armor++);
+  $('code').value=btoa(JSON.stringify(S));
   $('go').textContent='ادخل الجيم '+S.lv+' من 1000';
 }
-$('go').onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}setup();drop();yaw=-Math.PI/2;run=true;$('hub').style.display='none';$('pad').style.display='block'};
+$('go').onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}setup();drop();yaw=-Math.PI/2;run=true;$('hub').style.display='none';$('pad').style.display='block';size();
+  try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}};
+$('load').onclick=()=>{try{const d=JSON.parse(atob($('code').value.trim()));
+  if(!(d.lv>=1&&d.lv<=1000&&d.gold>=0&&SW[d.sword]&&Array.isArray(d.own)))throw 0;
+  Object.assign(S,d);save();setup();hub('رجع تقدمك')}catch(e){$('msg').textContent='الكود غير صحيح، تأكد إنك نسخته كامل'}};
 function press(k,on){keys[k]=on;if(on&&run){if(k==='jump'){if(!p.y&&!p.stun)p.vy=.2}else act(p,k)}}
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=v=>{v.preventDefault();b.setPointerCapture(v.pointerId);press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.k,false);b.oncontextmenu=v=>v.preventDefault()});
 const map={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'jump',ShiftLeft:'block',KeyZ:'fast',KeyX:'heavy',KeyQ:'wave',KeyE:'dash',KeyR:'heal'};
 // Roblox-style thumbstick and drag-to-look camera
 const joy=$('joy'),knob=$('knob');let joyId=null,look=null;
-function stick(v){const r=joy.getBoundingClientRect();let x=(v.clientX-r.left-r.width/2)/45,y=(v.clientY-r.top-r.height/2)/45;const n=Math.max(1,Math.hypot(x,y));jx=x/n;jy=y/n;knob.style.transform=`translate(${jx*35}px,${jy*35}px)`}
+function stick(v){const r=joy.getBoundingClientRect();let x=(v.clientX-r.left-r.width/2)/45,y=(v.clientY-r.top-r.height/2)/45;if(rot)[x,y]=[y,-x];const n=Math.max(1,Math.hypot(x,y));jx=x/n;jy=y/n;knob.style.transform=`translate(${jx*35}px,${jy*35}px)`}
 function drop(){joyId=null;jx=jy=0;knob.style.transform=''}
 joy.onpointerdown=v=>{joyId=v.pointerId;joy.setPointerCapture(joyId);stick(v)};joy.onpointermove=v=>{if(v.pointerId===joyId)stick(v)};joy.onpointerup=joy.onpointercancel=drop;
 const cv=R.domElement;cv.onpointerdown=v=>{look={id:v.pointerId,x:v.clientX,y:v.clientY};cv.setPointerCapture(v.pointerId)};
-cv.onpointermove=v=>{if(!look||v.pointerId!==look.id)return;yaw-=(v.clientX-look.x)*.008;pitch=Math.max(.05,Math.min(1.1,pitch+(v.clientY-look.y)*.005));look.x=v.clientX;look.y=v.clientY};
+cv.onpointermove=v=>{if(!look||v.pointerId!==look.id)return;let dx=v.clientX-look.x,dy=v.clientY-look.y;if(rot)[dx,dy]=[dy,-dx];yaw-=dx*.008;pitch=Math.max(.05,Math.min(1.1,pitch+dy*.005));look.x=v.clientX;look.y=v.clientY};
 cv.onpointerup=cv.onpointercancel=()=>look=null;
 for(const[n,on]of[['keydown',true],['keyup',false]])addEventListener(n,v=>{const k=map[v.code];if(k){v.preventDefault();if(!v.repeat)press(k,on)}});
 let last=0,acc=0;
