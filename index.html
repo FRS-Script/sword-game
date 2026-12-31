@@ -258,7 +258,7 @@ function finish(won){
   save();setup();hub(t);
 }
 let tab='heroes',note='';
-const TABS={clan:'الكلان',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
+const TABS={clan:'الكلان',all:'كل الكلانات',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
 function card(name,info,cost,fn,sel){const b=document.createElement('button');
   b.innerHTML='<b>'+name+'</b><small>'+info+'</small><small>'+(cost?cost+' ذهب':sel?'✓ معك':'اختيار')+'</small>';
   b.className=sel?'sel':'';b.disabled=sel||S.gold<cost;
@@ -273,6 +273,7 @@ function draw(){
   if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
     const b=$('shop').lastChild;b.className=on?'sel':'';if(has)b.lastChild.textContent=on?'✓ مجهزة، اضغط للإزالة':S.eq.length<3?'اضغط للتجهيز':'شيل وحدة أول'}
   if(tab==='up'){card('صقل السلاح '+S.edge+'/200','ضرر +8%',S.edge<200?80+S.edge*60:0,()=>S.edge++,S.edge>=200);card('درع '+S.armor+'/200','صحة +20',S.armor<200?80+S.armor*60:0,()=>S.armor++,S.armor>=200)}
+  if(tab==='all')allClans();
   if(tab==='clan')clanTab();
   if(tab==='online'){const d=document.createElement('div');d.style.gridColumn='1/-1';
     d.innerHTML='<p>'+(note||'اختر العدد من قائمة القتال، وسو غرفة، وربعك يكتبون رمزها')+'</p><input id="room" inputmode="numeric" placeholder="رمز الغرفة"><button id="mk">سو غرفة</button> <button id="jn">ادخل معه</button> <button id="vs">ادخل ضده</button> <button id="off">العب ضد الكمبيوتر</button>';
@@ -292,6 +293,15 @@ function clanTab(){const d=document.createElement('div');d.style.gridColumn='1/-
     d.innerHTML='<h3>🛡️ '+clean(c.name)+'، مستوى '+clanLv()+'</h3><p>نقاط الكلان: '+clanXp()+'</p>'+list.map(([n,x],i)=>'<p>'+(i+1)+'. '+clean(n)+' — '+(+x||0)+'</p>').join('')+'<p>رمز الدعوة:</p><input dir="ltr" readonly '+inp+' value="'+btoa(encodeURIComponent(JSON.stringify(c)))+'"><button id="lc">اطلع من الكلان</button>';
     $('shop').append(d);$('lc').onclick=()=>{S.clan=null;S.cxp=0;S.mates={};done()}}
 }
+// The public clan list is clans.json next to the game, edited by the owner
+function allClans(){const d=document.createElement('div');d.style.gridColumn='1/-1';d.textContent='جاري تحميل الكلانات…';$('shop').append(d);
+  fetch('clans.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{d.textContent=list.length?'':'ما فيه كلانات للحين';
+    for(const k of list){const id=clean(k.id),name=clean(k.name),mine=S.clan&&S.clan.id===id;if(!id||!name)continue;const b=document.createElement('button');
+      b.textContent='🛡️ '+name+(mine?' ✓ كلانك':' — انضمام');b.disabled=mine;b.style.cssText='width:100%;margin:4px 0';
+      b.onclick=()=>{S.name=clean(S.name)||'محارب';S.clan={id,name,color:/^#[0-9a-f]{6}$/i.test(k.color)?k.color:'#c01030'};S.cxp=0;S.mates={};save();setup();tab='clan';hub('الكلان')};d.append(b)}
+    if(S.clan){const t=document.createElement('input');t.readOnly=true;t.dir='ltr';t.value=JSON.stringify(S.clan);t.style.cssText='width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text';
+      const h=document.createElement('p');h.textContent='سطر كلانك، ارسله لصاحب اللعبة يضيفه للقائمة:';d.append(h,t)}
+  }).catch(()=>d.textContent='القائمة تشتغل من رابط GitHub، وتحتاج ملف clans.json')}
 function hub(t){
   $('hub').style.display='block';$('pad').style.display='none';size();
   $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent='الذهب: '+S.gold+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
@@ -358,7 +368,7 @@ $('load').onclick=()=>{try{const raw=atob($('code').value.trim()),d=JSON.parse(r
 $('go').onclick=()=>{if(net){if(!net.host)return;net.go=makeGo();net.me=0;for(const c of net.cs)if(c.open)c.send({go:net.go,you:c.slot})}start()};
 function press(k,on){if(on&&run&&p.hp<=0)return;if(k&&k[0]==='s'&&k.length===2){k=Object.keys(p.sk)[+k[1]];if(!k)return}if(on&&run&&net&&!net.host)send({a:k});keys[k]=on;if(on&&run)doAct(p,k)}
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=v=>{v.preventDefault();b.setPointerCapture(v.pointerId);press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.k,false);b.oncontextmenu=v=>v.preventDefault()});
-const map={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'jump',ShiftLeft:'block',KeyZ:'fast',KeyX:'heavy',KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',KeyC:'counter',KeyJ:'fast',KeyK:'heavy'};
+const map={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'jump',ShiftLeft:'block',KeyZ:'fast',KeyX:'heavy',KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',KeyC:'counter',KeyJ:'fast',KeyK:'heavy'};
 // Controller support (standard gamepad layout) and hiding touch controls on PC
 const touchUI=on=>document.documentElement.classList.toggle('nopad',!on);
 addEventListener('keydown',()=>touchUI(false));addEventListener('touchstart',()=>touchUI(true));
@@ -380,7 +390,7 @@ joy.onpointerdown=v=>{joyId=v.pointerId;joy.setPointerCapture(joyId);stick(v)};j
 const cv=R.domElement;cv.onpointerdown=v=>{look={id:v.pointerId,x:v.clientX,y:v.clientY,sx:v.clientX,sy:v.clientY};cv.setPointerCapture(v.pointerId)};
 cv.onpointermove=v=>{if(!look||v.pointerId!==look.id)return;let dx=v.clientX-look.x,dy=v.clientY-look.y;if(rot)[dx,dy]=[dy,-dx];yaw-=dx*.008;pitch=Math.max(.05,Math.min(1.1,pitch+dy*.005));look.x=v.clientX;look.y=v.clientY};
 cv.onpointerup=cv.onpointercancel=v=>{if(run&&look&&v.type==='pointerup'&&v.pointerType==='mouse'&&Math.hypot(v.clientX-look.sx,v.clientY-look.sy)<6){const k=v.button===2?'heavy':'fast';press(k,true);press(k,false)}look=null};
-for(const[n,on]of[['keydown',true],['keyup',false]])addEventListener(n,v=>{const k=map[v.code];if(k){v.preventDefault();if(!v.repeat)press(k,on)}});
+for(const[n,on]of[['keydown',true],['keyup',false]])addEventListener(n,v=>{if(v.target&&v.target.tagName==='INPUT')return;const k=map[v.code];if(k){v.preventDefault();if(!v.repeat)press(k,on)}});
 let last=0,acc=0;
 function loop(now){
   pads();
@@ -391,7 +401,7 @@ function loop(now){
   const far=cam.aspect<1?8:6,flat=Math.cos(pitch)*far;
   cam.position.set(v.x+Math.sin(yaw)*flat,1.6+Math.sin(pitch)*far+v.y*.5,v.z+Math.cos(yaw)*flat);cam.lookAt(v.x,run?1.6+v.y*.5:-.5,v.z);
   $('pb').style.width=p.hp/p.max*100+'%';const en=units.filter(u=>u.team!==p.team&&!u.beast);$('eb').style.width=en.reduce((t,u)=>t+u.hp,0)/en.reduce((t,u)=>t+u.max,0)*100+'%';
-  $('info').textContent=(S.clan?'['+S.clan.name+'] ':'')+(e.boss?'👹 زعيم، ':'')+map0[0]+'، الجيم '+S.lv+' من 1000، '+boost().text;
+  $('info').textContent=(S.clan?'['+S.clan.name+'] ':'')+(e.boss?'👹 زعيم، ':'')+map0[0]+'، الجيم '+S.lv+' من 1000، '+boost().text+(document.documentElement.classList.contains('nopad')?' | '+(Object.keys(p.sk).map((k,i)=>(i+1)+': '+SK[k][0]+(p.cd[k]>0?' ⏳':'')).join('، ')||'ما جهزت مهارات، اشترها من المتجر'):'');
   document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;if(SK[k]){b.style.display=p.sk[k]?'':'none';b.disabled=p.cd[k]>0}});
   if(shake>.01){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake*=.86}
   R.render(scene,cam);requestAnimationFrame(loop);
