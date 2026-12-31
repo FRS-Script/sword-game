@@ -298,13 +298,13 @@ function clanTab(){const d=document.createElement('div');d.style.gridColumn='1/-
 const GH=(()=>{const h=location.hostname||'';if(!h.endsWith('.github.io'))return null;const r=location.pathname.split('/')[1];return h.split('.')[0]+'/'+(r&&!r.includes('.')?r:h)})();
 const issueClans=list=>list.filter(i=>!i.pull_request&&/^CLAN /.test(i.title)).map(i=>{try{return JSON.parse(i.body)}catch(e){return null}}).filter(Boolean);
 function allClans(){const d=document.createElement('div');d.style.gridColumn='1/-1';d.textContent='جاري تحميل الكلانات…';$('shop').append(d);
-  fetch(GH?'https://api.github.com/repos/'+GH+'/issues?state=open&per_page=100':'clans.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(data=>{const list=GH?issueClans(data):data;d.textContent=list.length?'':'ما فيه كلانات للحين';
+  fetch(GH?'https://api.github.com/repos/'+GH+'/issues?state=open&per_page=100':'clans.json?t='+Date.now()).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(data=>{const list=GH?issueClans(data):data;d.textContent=list.length?'':'ما فيه كلانات منشورة في '+(GH||'القائمة')+' للحين';
     for(const k of list){const id=clean(k.id),name=clean(k.name),mine=S.clan&&S.clan.id===id;if(!id||!name)continue;const b=document.createElement('button');
       b.textContent='🛡️ '+name+(mine?' ✓ كلانك':' — انضمام');b.disabled=mine;b.style.cssText='width:100%;margin:4px 0';
       b.onclick=()=>{S.name=clean(S.name)||'محارب';S.clan={id,name,color:/^#[0-9a-f]{6}$/i.test(k.color)?k.color:'#c01030'};S.cxp=0;S.mates={};save();setup();tab='clan';hub('الكلان')};d.append(b)}
     if(S.clan&&GH&&!list.some(k=>clean(k.id)===S.clan.id)){const l=document.createElement('a');l.target='_blank';l.textContent='📢 انشر كلانك في القائمة';l.style.cssText='display:block;color:#ffb454;font-size:19px;margin:8px';
       l.href='https://github.com/'+GH+'/issues/new?title='+encodeURIComponent('CLAN '+S.clan.name)+'&body='+encodeURIComponent(JSON.stringify(S.clan));d.append(l)}
-  }).catch(()=>d.textContent='القائمة تشتغل من رابط GitHub')}
+  }).catch(x=>d.textContent=!GH?'القائمة تشتغل من رابط GitHub فقط':'ما قدرنا نقرأ الكلانات من '+GH+' (خطأ '+(x||'اتصال')+'). '+({404:'المستودع خاص أو اسمه غير صحيح',410:'فعّل Issues من إعدادات المستودع',403:'كثرت المحاولات، جرّب بعد ساعة'}[x]||''))}
 function hub(t){
   $('hub').style.display='block';$('pad').style.display='none';size();
   $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent='الذهب: '+S.gold+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
