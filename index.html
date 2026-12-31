@@ -33,6 +33,7 @@ button:disabled{opacity:.4}
 <button data-k="bolt">البرق</button><button data-k="storm">العاصفة</button><button data-k="shield">درع سحري</button>
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="counter">مضاد</button><button data-k="fast" style="grid-column:3">ضربة</button></div></div>
+<div id="login" style="display:none;position:fixed;inset:0;z-index:20;background:#1b1430;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:20px;text-align:center"><h2>اكتب اسم حسابك</h2><p>تقدمك القديم محفوظ مثل ما هو</p><input id="acct" maxlength="16" style="font-size:20px;padding:10px;width:100%;max-width:320px;text-align:center;user-select:text;-webkit-user-select:text"><button id="enter">دخول</button></div>
 <div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -258,7 +259,7 @@ function finish(won){
   save();setup();hub(t);
 }
 let tab='heroes',note='';
-const TABS={clan:'الكلان',all:'كل الكلانات',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
+const TABS={gift:'إهداء الفلوس',clan:'الكلان',all:'كل الكلانات',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
 function card(name,info,cost,fn,sel){const b=document.createElement('button');
   b.innerHTML='<b>'+name+'</b><small>'+info+'</small><small>'+(cost?cost+' ذهب':sel?'✓ معك':'اختيار')+'</small>';
   b.className=sel?'sel':'';b.disabled=sel||S.gold<cost;
@@ -273,6 +274,7 @@ function draw(){
   if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
     const b=$('shop').lastChild;b.className=on?'sel':'';if(has)b.lastChild.textContent=on?'✓ مجهزة، اضغط للإزالة':S.eq.length<3?'اضغط للتجهيز':'شيل وحدة أول'}
   if(tab==='up'){card('صقل السلاح '+S.edge+'/200','ضرر +8%',S.edge<200?80+S.edge*60:0,()=>S.edge++,S.edge>=200);card('درع '+S.armor+'/200','صحة +20',S.armor<200?80+S.armor*60:0,()=>S.armor++,S.armor>=200)}
+  if(tab==='gift')giftTab();
   if(tab==='all')allClans();
   if(tab==='clan')clanTab();
   if(tab==='online'){const d=document.createElement('div');d.style.gridColumn='1/-1';
@@ -305,9 +307,31 @@ function allClans(){const d=document.createElement('div');d.style.gridColumn='1/
     if(S.clan&&GH&&!list.some(k=>clean(k.id)===S.clan.id)){const l=document.createElement('a');l.target='_blank';l.textContent='📢 انشر كلانك في القائمة';l.style.cssText='display:block;color:#ffb454;font-size:19px;margin:8px';
       l.href='https://github.com/'+GH+'/issues/new?title='+encodeURIComponent('CLAN '+S.clan.name)+'&body='+encodeURIComponent(JSON.stringify(S.clan));d.append(l)}
   }).catch(x=>d.textContent=!GH?'القائمة تشتغل من رابط GitHub فقط':'ما قدرنا نقرأ الكلانات من '+GH+' (خطأ '+(x||'اتصال')+'). '+({404:'المستودع خاص أو اسمه غير صحيح',410:'فعّل Issues من إعدادات المستودع',403:'كثرت المحاولات، جرّب بعد ساعة'}[x]||''))}
+// Gold gifts over PeerJS: the sender pays only after the friend confirms
+let gift=null,giftMsg='';
+const giftSay=t=>{giftMsg=t;if(!run&&tab==='gift')hub('إهداء الفلوس')};
+function giftPeer(id){if(gift)gift.destroy();gift=id?new Peer(id):new Peer();gift.on('error',()=>giftSay('ما قدرنا نتصل، تأكد من الرمز'));return gift}
+// Every account keeps one random code; the game listens on it for gifts while open
+let inbox=null;
+function giftListen(){if(!window.Peer||!S.pid)return;if(inbox)inbox.destroy();inbox=new Peer('frsgift-'+S.pid);inbox.on('error',()=>{});
+  inbox.on('connection',c=>{let done=false;c.on('data',d=>{const n=d&&d.gold;if(done||!Number.isInteger(n)||n<1||n>1000000)return;done=true;S.gold+=n;save();c.send({ok:1,name:S.name});
+    const from=clean(d.name)||'صديق';giftMsg='🎁 وصلتك '+n+' ذهب من '+from;if(!run)hub(giftMsg)})})}
+function login(){if(!S.pid){S.pid=String(Math.floor(100000+Math.random()*900000));save()}
+  if(S.acct)return giftListen();
+  $('login').style.display='flex';$('acct').value=clean(S.name);
+  $('enter').onclick=()=>{const n=clean($('acct').value);if(!n)return;S.name=n;S.acct=true;save();$('login').style.display='none';giftListen();hub('أهلاً '+n)}}
+function giftSend(code,n){if(!window.Peer)return giftSay('تأكد من النت');if(!code)return giftSay('اكتب رمز صديقك');
+  if(!Number.isInteger(n)||n<1||n>1000000||n>S.gold)return giftSay('المبلغ غير صحيح أو أكثر من ذهبك');const peer=giftPeer();
+  peer.on('open',()=>{const c=peer.connect('frsgift-'+code);let paid=false;c.on('open',()=>c.send({gold:n,name:S.name}));
+    c.on('data',d=>{if(paid||!d||!d.ok)return;paid=true;S.gold-=n;save();giftSay('✅ أهديت '+n+' ذهب لـ '+(clean(d.name)||'صديقك'))})});giftSay('جاري الإرسال…')}
+function giftTab(){const d=document.createElement('div');d.style.gridColumn='1/-1';
+  const inp='inputmode="numeric" style="width:100%;font-size:16px;padding:8px;margin:4px 0;user-select:text;-webkit-user-select:text"';
+  d.innerHTML='<p id="gm"></p><input id="gc" '+inp+' placeholder="رمز صديقك"><input id="gn" '+inp+' placeholder="كم ذهب؟"><button id="gs">🎁 أهدِ</button>';
+  $('shop').append(d);$('gm').textContent=giftMsg||'رمزك: '+S.pid+'. اكتب رمز صديقك، ولازم تكون لعبته مفتوحة';
+  $('gs').onclick=()=>giftSend($('gc').value.trim(),Number($('gn').value))}
 function hub(t){
   $('hub').style.display='block';$('pad').style.display='none';size();
-  $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent='الذهب: '+S.gold+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
+  $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent=(S.acct?clean(S.name)+'، رمزك: '+S.pid+'، ':'')+'الذهب: '+S.gold+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
   draw();$('code').value=btoa(encodeURIComponent(JSON.stringify(S)));
   $('go').textContent=net?(net.host?(net.cs.length?'ابدأ المعركة':'بانتظار ربعك'):'صاحب الغرفة يبدأ'):'ادخل الجيم '+S.lv+' من 1000';$('go').disabled=!!net&&!(net.host&&net.cs.length);
 }
@@ -421,4 +445,5 @@ function loop(now){
   R.render(scene,cam);requestAnimationFrame(loop);
 }
 setup();hub('منطقة البداية');requestAnimationFrame(loop);
+login();
 </script></body></html>
