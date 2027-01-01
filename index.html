@@ -34,9 +34,11 @@ button:disabled{opacity:.4}
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="counter">مضاد</button><button data-k="fast" style="grid-column:3">ضربة</button></div></div>
 <div id="login" style="display:none;position:fixed;inset:0;z-index:20;background:#1b1430;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:20px;text-align:center"><h2>اكتب اسم حسابك</h2><p>تقدمك القديم محفوظ مثل ما هو</p><input id="acct" maxlength="16" style="font-size:20px;padding:10px;width:100%;max-width:320px;text-align:center;user-select:text;-webkit-user-select:text"><button id="enter">دخول</button></div>
-<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
+<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="glb"></p><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $=i=>document.getElementById(i),T=THREE;
 let S={name:'',clan:null,cxp:0,mates:{},team:1,hair:0,hairs:[0],tint:0,tints:[0],fit:0,fits:[0],hero:0,heroes:[0],lv:1,gold:0,sword:0,own:[0],sk:{},edge:0,armor:0,done:false};
@@ -114,7 +116,21 @@ function model(robe,cloth,blade,beard,style=0,tint=null,type){
 let p,e,shots=[],run=false,yaw=-Math.PI/2,pitch=.35,jx=0,jy=0;const keys={};
 function fighter(m,x,hp,dmg,sk){return{...m,x,z:0,hp,max:hp,dmg,sk,cd:{},move:null,t:0,stun:0,block:false}}
 // Removing from the scene does not free GPU memory, so dispose as well
-function free(obj){scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+function free(obj){scene.remove(obj);obj.traverse(o=>{if(o.userData&&o.userData.keep)return;if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+// Realistic soldier from the three.js GitHub examples; the simple model stays if it can't load
+let GLB=null,glbNote='⏳ المجسم الواقعي يتحمّل…';
+const glbSay=t=>{glbNote=t;const el=document.getElementById('glb');if(el)el.textContent=t};
+if(T.GLTFLoader)new T.GLTFLoader().load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb',g=>{GLB=g;glbSay('✅ المجسم الواقعي شغال')},undefined,()=>glbSay('❌ المجسم ما تحمّل، جرّب من رابط GitHub'));
+else glbSay('❌ أداة تحميل المجسم ما اشتغلت');
+function dress(f){const r=T.SkeletonUtils.clone(GLB.scene);r.scale.setScalar(1.3);r.rotation.y=Math.PI;
+  r.traverse(o=>{o.userData.keep=true;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.material.map)o.material.map.encoding=T.LinearEncoding}});
+  const hide=o=>{if(o.isMesh)o.visible=false};f.body.traverse(hide);f.legs.forEach(l=>l.traverse(hide));
+  f.arm.children.slice(4).forEach(m=>{m.visible=true;m.position.z-=.68});f.cape.children[0].visible=true;
+  f.g.add(r);const mixer=new T.AnimationMixer(r),clip=n=>{const a=mixer.clipAction(T.AnimationClip.findByName(GLB.animations,n));a.play();return a};
+  f.rig={mixer,idle:clip('Idle'),run:clip('Run'),hand:r.getObjectByName('mixamorigRightHand'),v:new T.Vector3()}}
+function animateRig(f){if(!GLB||f.beast)return;if(!f.rig)dress(f);const g=f.rig;
+  g.run.setEffectiveWeight(f.amp);g.idle.setEffectiveWeight(1-f.amp);g.mixer.update(1/60);
+  if(g.hand){f.g.updateMatrixWorld(true);g.hand.getWorldPosition(g.v);f.body.worldToLocal(g.v);f.arm.position.copy(g.v)}}
 R.domElement.addEventListener('webglcontextlost',v=>{v.preventDefault();run=false;hub('توقفت الرسوم، حدّث الصفحة (تقدمك محفوظ)')});
 // A new map every 10 games, with a pool that slows (lava also burns)
 const MAPS=[['الصحراء','#140f2e','#f08a4b',0x8a5a44,0xc98a4a,0x2aa8d8],['الثلج','#1d3557','#cfe8ff',0xdde8f0,0xffffff,0x6fd0ff],['البركان','#0d0508','#c2361a',0x2b1a1a,0x5a2a1a,0xff5a00],['الغابة','#0b2a33','#9fd8a0',0x3f5a32,0x5fae4a,0x1f8fb0]];
@@ -210,7 +226,7 @@ function step(f,o){
   f.body.rotation.y+=(twist-f.body.rotation.y)*.3;f.body.rotation.x=f.stun?-.2:f.amp*.14;
   f.body.position.y=Math.abs(Math.cos(f.ph))*.07*f.amp+Math.sin(now*2.5)*.015;
   f.cape.rotation.x=.12+f.amp*.7+(air?.5:0)+Math.sin(now*6+f.ph)*.05*(1+f.amp*2);
-  f.trail.visible=!!f.move&&f.t>=wind&&f.t<wind+8;
+  f.trail.visible=!!f.move&&f.t>=wind&&f.t<wind+8;animateRig(f);
 }
 function ai(f){
   if(f.boss){f.slam=(f.slam||0)+1;
@@ -332,7 +348,7 @@ function giftTab(){const d=document.createElement('div');d.style.gridColumn='1/-
 function hub(t){
   $('hub').style.display='block';$('pad').style.display='none';size();
   $('msg').textContent=S.done?'🏅 وسام: مختم اللعبة':t;$('gold').textContent=(S.acct?clean(S.name)+'، رمزك: '+S.pid+'، ':'')+'الذهب: '+S.gold+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
-  draw();$('code').value=btoa(encodeURIComponent(JSON.stringify(S)));
+  draw();glbSay(glbNote);$('code').value=btoa(encodeURIComponent(JSON.stringify(S)));
   $('go').textContent=net?(net.host?(net.cs.length?'ابدأ المعركة':'بانتظار ربعك'):'صاحب الغرفة يبدأ'):'ادخل الجيم '+S.lv+' من 1000';$('go').disabled=!!net&&!(net.host&&net.cs.length);
 }
 // Online teams over PeerJS: the room owner simulates, guests send moves and actions
