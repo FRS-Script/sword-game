@@ -34,7 +34,7 @@ button:disabled{opacity:.4}
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="counter">مضاد</button><button data-k="fast" style="grid-column:3">ضربة</button></div></div>
 <div id="login" style="display:none;position:fixed;inset:0;z-index:20;background:#1b1430;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:20px;text-align:center"><h2>اكتب اسم حسابك</h2><p>تقدمك القديم محفوظ مثل ما هو</p><input id="acct" maxlength="16" style="font-size:20px;padding:10px;width:100%;max-width:320px;text-align:center;user-select:text;-webkit-user-select:text"><button id="enter">دخول</button></div>
-<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
+<div id="hub"><h2 id="msg">منطقة البداية</h2><p id="gold"></p><button id="w2" style="display:none;width:100%;margin-top:8px;font-size:18px;background:#4a1a8a"></button><div id="tabs"></div><div id="shop"></div><button id="go"></button><p style="margin-top:8px">كود تقدمك: انسخه واحفظه، أو الصق كود قديم واضغط استرجاع</p><input id="code" dir="ltr" style="width:100%;font-size:16px;padding:6px;user-select:text;-webkit-user-select:text"><button id="load">استرجاع التقدم</button><p style="margin-top:10px">نقل بين جهازين (الكلان والنقاط وكل شي)</p><button id="tx">أرسل من هذا الجهاز</button><input id="sc" inputmode="numeric" placeholder="رمز النقل" style="width:100%;font-size:16px;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text"><button id="rx">استقبل هنا (يستبدل تقدم هذا الجهاز)</button><p id="sm"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -276,7 +276,16 @@ function card(name,info,cost,fn,sel){
   b.innerHTML='<b>'+name+'</b><small>'+info+'</small><small>'+(cost?cost.toLocaleString('en')+' ذهب':sel?'✓ معك':'اختيار')+'</small>';
   b.className=sel?'sel':'';b.disabled=sel||S.gold<cost;
   b.onclick=()=>{S.gold-=cost;fn();save();setup();hub('منطقة البداية')};$('shop').append(b)}
+// Each world keeps its own gold, items and level, so travelling both ways loses nothing
+function travel(){const keys=['lv','gold','sword','own','hero','heroes','sk','eq','edge','armor','res'],to=S.world===2?1:2;
+  S['w'+S.world]=Object.fromEntries(keys.map(k=>[k,S[k]]));
+  const first=SW.findIndex(w=>w[2]===25),start=to===2?{lv:1,gold:0,sword:first,own:[first],hero:0,heroes:[0],sk:{},eq:[],edge:0,armor:0,res:{}}:{lv:1000};
+  Object.assign(S,start,S['w'+to],{world:to})}
+let armed=false;
 function draw(){
+  const w=$('w2');w.style.display=(S.done||S.world===2)&&!net?'':'none';
+  w.textContent=S.world===2?'↩️ ارجع للعالم الأول':'🌌 روح للعالم الثاني';
+  w.onclick=()=>{travel();save();setup();hub(S.world===2?'🌌 أنت في العالم الثاني':'🏅 أنت في العالم الأول')};
   $('shop').textContent='';$('tabs').textContent='';
   for(const k in TABS){const b=document.createElement('button');b.textContent=TABS[k];b.className=k===tab?'on':'';b.onclick=()=>{tab=k;draw()};$('tabs').append(b)}
   if(tab==='mode')for(let n=1;n<=6;n++)card(n+' ضد '+n,n>3?'ساحة كبيرة وصخور تندس وراها':'ساحة عادية',0,()=>S.team=n,S.team===n);
@@ -286,9 +295,7 @@ function draw(){
   if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
     const b=$('shop').lastChild;b.className=on?'sel':'';if(has)b.lastChild.textContent=on?'✓ مجهزة، اضغط للإزالة':S.eq.length<3?'اضغط للتجهيز':'شيل وحدة أول'}
   if(tab==='up'){card('صقل السلاح '+S.edge+'/200','ضرر +8%',S.edge<200?80+S.edge*60:0,()=>S.edge++,S.edge>=200);card('درع '+S.armor+'/200','صحة +20',S.armor<200?80+S.armor*60:0,()=>S.armor++,S.armor>=200)}
-  if(tab==='mode'&&S.done&&S.world!==2)card('🌌 العالم الثاني','تبدأ من الصفر بأشياء جديدة',0,()=>{
-    S.w1={gold:S.gold,sword:S.sword,own:S.own,hero:S.hero,heroes:S.heroes,sk:S.sk,eq:S.eq,edge:S.edge,armor:S.armor,res:S.res};
-    const first=SW.findIndex(w=>w[2]===25);Object.assign(S,{world:2,lv:1,gold:0,sword:first,own:[first],hero:0,heroes:[0],sk:{},eq:[],edge:0,armor:0,res:{}})},false);
+  if(tab==='mode'&&S.done&&S.world!==2)card('🌌 العالم الثاني','أغراضك هنا تبقى محفوظة',0,travel,false);
   if(tab==='res')for(const[k,n,info,base]of RES){const v=S.res[k]||0;card(n+' '+v+'/10',info,v<10?base*(v+1):0,()=>S.res={...S.res,[k]:v+1},v>=10)}
   if(tab==='friends')friendsTab();
   if(tab==='gift')giftTab();
