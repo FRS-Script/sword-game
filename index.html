@@ -25,6 +25,10 @@ button:disabled{opacity:.4}
 #shop button{background:linear-gradient(160deg,#463172,#22163c);text-align:center}#shop button b{display:block;font-size:17px}#shop button small{display:block;opacity:.85}
 #shop button.sel{border-color:#4fd1c5;opacity:1}#room{font-size:18px;padding:8px;width:100%;user-select:text;-webkit-user-select:text}
 .nopad #joy,.nopad #btns{display:none}#help{display:none;position:absolute;bottom:8px;left:0;right:0;text-align:center;direction:rtl;text-shadow:0 1px 3px #000}.nopad #help{display:block}
+.track{grid-column:1/-1;display:flex;overflow-x:auto;touch-action:pan-x pan-y;padding-bottom:8px}.col{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gift{width:80px;min-height:62px;border:2px solid #ffb454;border-radius:10px;font-size:12px;padding:4px;background:#2c2048}.gift.v{border-color:#ffd23f;background:#5a3a00}.gift.got{opacity:.45}
+.num{align-self:stretch;display:flex;justify-content:center;background:linear-gradient(#0000 40%,#777 40% 60%,#0000 60%)}.col.on .num{background:linear-gradient(#0000 40%,#4fd1c5 40% 60%,#0000 60%)}
+.num b{width:30px;height:30px;line-height:30px;border-radius:50%;background:#555}.col.on .num b{background:#4fd1c5;color:#1b1430}
 </style></head><body>
 <div id="hud"><div id="info"></div><div class="bar"><i id="pb"></i></div><div class="bar"><i id="eb"></i></div></div>
 <div id="pad">
@@ -39,7 +43,7 @@ button:disabled{opacity:.4}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),T=THREE;
-let S={world:1,done2:false,res:{},name:'',clan:null,cxp:0,mates:{},team:1,hair:0,hairs:[0],tint:0,tints:[0],fit:0,fits:[0],hero:0,heroes:[0],lv:1,gold:0,sword:0,own:[0],sk:{},edge:0,armor:0,done:false};
+let S={pass:{xp:0,got:0,vgot:0,vip:false},world:1,done2:false,res:{},name:'',clan:null,cxp:0,mates:{},team:1,hair:0,hairs:[0],tint:0,tints:[0],fit:0,fits:[0],hero:0,heroes:[0],lv:1,gold:0,sword:0,own:[0],sk:{},edge:0,armor:0,done:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('duel3d')))}catch(e){}
 const save=()=>{if(!Array.isArray(S.eq))S.eq=Object.keys(S.sk).slice(0,3);try{localStorage.setItem('duel3d',JSON.stringify(S))}catch(e){}};
 if(!Array.isArray(S.eq))S.eq=Object.keys(S.sk).slice(0,3);
@@ -49,6 +53,8 @@ SW.push(['فأس الحرب',2500,2,0xc0c8d0,'axe',2.6],['رمح الفارس',3
 SW.push(['نصل الجليد',40000,5,0x8fefff,undefined,2.9],['رمح التنين',80000,6,0xff3020,'spear',4],['فأس العمالقة',150000,7.5,0x60ff80,'axe',3],['مطرقة الشمس',300000,9,0xffd23f,'hammer',3.1],['سيف الخلود',600000,12,0xff40ff,undefined,3.4]);
 SW.push(['سيف النجوم',2000000,40,0x80c0ff,undefined,3.4],['رمح المجرة',20000000,100,0x40ffc0,'spear',4.4],['فأس الثقب الأسود',200000000,300,0x8040ff,'axe',3.6],['مطرقة العمالقة الكونية',1000000000,1000,0xffffff,'hammer',3.8],['منجل نهاية الزمن',5000000000,3000,0xff2060,'scythe',4.6]);
 SW.push(['سيف الوافد',0,25,0x90a0b0,undefined,2.8],['سيف الثقب الزمني',10000000000,6000,0x00ffd0,undefined,4],['مطرقة الانفجار العظيم',30000000000,12000,0xff7000,'hammer',4.2],['رمح الخلق',80000000000,25000,0xffffa0,'spear',5]);
+SW.push(['سيف الباس الذهبي',0,14,0xffd23f,undefined,3.6]);
+SW.push(['سيف VIP',3000000,20,0xff2090,undefined,3.8]);
 const MAPS2=[['الفضاء','#000010','#2a1a6a',0x1a1a3a,0x6a5aff,0x40ffff],['أرض الكريستال','#10002a','#c040c0',0x3a2050,0xff80ff,0xa0ffff],['العالم المظلم','#000000','#501010',0x140a0a,0x801818,0x9000ff],['الجنة الذهبية','#4a80c0','#ffe8a0',0xb09040,0xffe060,0x60e0ff]];
 const RES=[['gem','💎 جوهرة القوة','ضرر +5%',5000],['heart','❤️ قلب التنين','صحة +50',4000],['bag','💰 كيس الذهب','ذهب الفوز +10%',6000]];
 const HAIR=[['شعر طويل',0],['قصير',200],['ذيل حصان',500],['أصلع',100]];
@@ -62,6 +68,8 @@ HEROES.push(hero('صقر الجليد','صحة وضرر عالي',50000,0x2a6a9a
   hero('حارس الغابة','صمود كبير',200000,0x1f5a2a,0x8a6a3a,true,2.4,1.8),hero('فارس البرق','ضرر مدمر',350000,0x202a7a,0xffee40,true,2.2,2.5),
   hero('إمبراطور التنانين','أقوى بطل',500000,0x5a0000,0xffc000,true,3,3));
 HEROES.push(hero('حارس المجرات','بطل العالم الثاني',50000000,0x0a1050,0x40ffff,true,12,8),hero('سيد الكون','الأسطورة المطلقة',3000000000,0x100018,0xff30c0,true,40,25));
+HEROES.push(hero('بطل الباس','حصري للـ VIP',0,0x5a3a00,0xfff0a0,true,3.5,3.5));
+HEROES.push(hero('بطل VIP','صحة وضرر خارقين',5000000,0x3a0060,0xffd23f,true,5,5));
 const SK={bolt:['البرق',900,480],storm:['العاصفة',1400,540],shield:['الدرع السحري',1100,720],wave:['موجة النار',250,300],dash:['اندفاع',150,200],heal:['شفاء',400,600]};
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;document.body.prepend(R.domElement);
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const c=sky.getContext('2d'),g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#140f2e');g.addColorStop(.4,'#6b2e5c');g.addColorStop(.65,'#f08a4b');g.addColorStop(1,'#6b2e5c');c.fillStyle=g;c.fillRect(0,0,4,256)}
@@ -134,6 +142,8 @@ pool.rotation.x=-Math.PI/2;pool.position.set(0,.03,7);scene.add(pool);
 function theme(){map0=(S.world===2?MAPS2:MAPS)[((S.lv-1)/10|0)%4];const[,top,low,fl,gr,wa]=map0,c=sky.getContext('2d'),g=c.createLinearGradient(0,0,0,256);
   g.addColorStop(0,top);g.addColorStop(.65,low);g.addColorStop(1,top);c.fillStyle=g;c.fillRect(0,0,4,256);scene.background.needsUpdate=true;
   scene.fog.color.set(low);floor.material.color.set(fl);grass.material.color.set(gr);pool.material.color.set(wa);pool.material.emissive.set(map0[0]===MAPS[2][0]?0x992200:0)}
+let ranked=false;
+const RANKS=['🥉 برونزي','🥈 فضي','🥇 ذهبي','💠 بلاتيني','💎 ماسي','👑 أسطوري'],rank=()=>Math.min(5,(S.rp||0)/100|0);
 let units=[],obs=[],packs=[],frame=0,edge=14;
 const foe=f=>{let best,bd=1e9;for(const u of units){if(u.team===f.team||u.hp<=0)continue;const n=Math.hypot(u.x-f.x,u.z-f.z);if(n<bd){bd=n;best=u}}return best||(f.team?p:e)};
 const hidden=(a,b)=>obs.some(o=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(a.x+dx*t-o.x,a.z+dz*t-o.z)<o.r});
@@ -151,16 +161,17 @@ function beast(){const g=new T.Group(),body=new T.Group();g.add(body);const m=ma
 function setup(){
   units.forEach(u=>free(u.g));shots.forEach(s=>free(s.m));shots=[];
   if(ring){free(ring);ring=null}
-  const L=net&&net.go?net.go.lv:S.lv,N=net&&net.go?net.go.n:S.team,big=N>=4,dx=big?18:3,H=HEROES[S.hero]||HEROES[0],F=FIT[S.fit],W=SW[S.sword],tint=TINT[S.tint][2];
+  const rk=ranked&&!net,L=net&&net.go?net.go.lv:rk?1+rank()*8:S.lv,N=net&&net.go?net.go.n:rk?1:S.team,big=N>=4,dx=big?18:3,H=HEROES[S.hero]||HEROES[0],F=FIT[S.fit],W=SW[S.sword],tint=TINT[S.tint][2];
   p=fighter(model(F[2]??H.robe,F[3]??H.cloth,W[3],H.beard,S.hair,tint,W[4]),-dx,(100+S.armor*20+(S.res.heart||0)*50)*H.hp,W[2]*(1+S.edge*.08)*(1+(S.res.gem||0)*.05)*H.dmg,Object.fromEntries(S.eq.filter(k=>S.sk[k]).map(k=>[k,true])));
   p.reach=W[5];p.team=0;units=[p];arena(big);if(S.clan)p.cape.children[0].material.color.set(S.clan.color);
   const bot=(team,i,robe,cloth,x,hp,dmg,sk)=>{const u=fighter(model(robe,cloth,SW[Math.min(3,L/50|0)][3],i%3!==2,i%3,null),x,hp,dmg,sk);u.team=team;u.z=(i-(N-1)/2)*2.5;units.push(u);return u};
   for(let i=1;i<N;i++)bot(0,i,0x1f7a8c,0xf2e6c9,-dx,110+L*4,.8+L*.008,{dash:L>1,wave:L>3});
   for(let i=0;i<N;i++){const u=bot(1,i,new T.Color().setHSL((L*.13)%1,.6,.3).getHex(),0x17101f,dx,90+L*3,.7+L*.006,{dash:L>1,wave:L>3,heal:L>6,bolt:L>12,storm:L>18,shield:L>25});if(!i)e=u}
-  if(L%10===0&&!net){e.boss=true;e.hp=e.max*=2.5;e.g.scale.setScalar(1.6);e.sk={dash:true,wave:true,heal:true,bolt:true,storm:true,shield:true}}
+  if(L%10===0&&!net&&!rk){e.boss=true;e.hp=e.max*=2.5;e.g.scale.setScalar(1.6);e.sk={dash:true,wave:true,heal:true,bolt:true,storm:true,shield:true}}
   theme();
   if(net&&net.go)lineup();
-  else if(!net&&S.world===2)for(const u of units)if(u!==p){u.hp=u.max*=40;u.dmg*=u.team?8:40}
+  else if(!net&&!rk&&S.world===2)for(const u of units)if(u!==p){u.hp=u.max*=40;u.dmg*=u.team?8:40}
+  if(rk){p.hp=p.max=300;p.dmg=1;e.hp=e.max=250+rank()*70;e.dmg=.8+rank()*.2}
 }
 // Impact effects: sparks, camera shake, hit-stop and synthesized clang
 let shake=0,freeze=0,sparks=[],ac;
@@ -262,7 +273,10 @@ function update(){
 function boost(){const m=performance.now()%900000,on=m>=600000,s=Math.ceil(((on?900000:600000)-m)/1000);
   return{on,text:(on?'💰 دبل فلوس! باقي ':'دبل الفلوس بعد ')+(s/60|0)+':'+String(s%60).padStart(2,'0')}}
 function finish(won){
+  if(S.wins==null)S.wins=S.done?1000:S.lv-1;if(won)S.wins++;S.pass.xp+=won?100:30;{const m=mis();m.play++;if(won){m.win++;if(S.lv%10===0&&!ranked)m.boss++;if((S.team>1&&!ranked)||net)m.team++;if(p.hp>p.max/2)m.clean=(m.clean||0)+1}m.kill=(m.kill||0)+units.filter(u=>u.team!==p.team&&u.hp<=0).length}
   if(won&&S.clan){S.cxp+=10;S.gold+=clanLv()*20}
+  if(ranked||net)S.rp=Math.max(0,(S.rp||0)+(won?25:-15));
+  if(ranked&&!net){run=false;const gold=won?2000*(rank()+1):200;S.gold+=gold;save();setup();hub((won?'فزت! +25':'خسرت، -15')+' نقطة، '+RANKS[rank()]);return}
   if(net){run=false;S.gold+=won?150:50;save();setup();hub(won?'فزت على خصمك!':'خسرت المبارزة');return}
   run=false;let g=(won?100+S.lv*10:30+S.lv*2)*(boost().on?2:1)*(won&&S.lv%10===0?3:1)*(S.team+1)/2*(1+(S.res.bag||0)*.1)*(S.world===2?20000:1);g=Math.floor(g);S.gold+=g;
   let t=won?'فزت! +'+g+' ذهب':'خسرت، خذ +'+g+' ذهب وتقوّ';
@@ -270,10 +284,10 @@ function finish(won){
   save();setup();hub(t);
 }
 let tab='heroes',note='';
-const TABS={res:'الموارد',friends:'الأصدقاء',gift:'إهداء الفلوس',clan:'الكلان',all:'كل الكلانات',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
+const TABS={honor:'🏆 الشرف',pass:'🎟️ PASS',store:'🛒 المتجر',mis:'🎯 المهمات',res:'الموارد',friends:'الأصدقاء',gift:'إهداء الفلوس',clan:'الكلان',all:'كل الكلانات',mode:'القتال',closet:'خزانة المحارب',heroes:'الأبطال',swords:'السيوف',skills:'المهارات',up:'التطوير',online:'أونلاين'};
 function card(name,info,cost,fn,sel){
   if(S.world===2&&['skills','up','res','closet'].includes(tab))cost*=1000;const b=document.createElement('button');
-  b.innerHTML='<b>'+name+'</b><small>'+info+'</small><small>'+(cost?cost.toLocaleString('en')+' ذهب':sel?'✓ معك':'اختيار')+'</small>';
+  b.innerHTML='<b>'+name+'</b><small>'+info+'</small><small>'+(cost?cost.toLocaleString('en')+' ذهب':tab==='pass'?'':sel?'✓ معك':'اختيار')+'</small>';
   b.className=sel?'sel':'';b.disabled=sel||S.gold<cost;
   b.onclick=()=>{S.gold-=cost;fn();save();setup();hub('منطقة البداية')};$('shop').append(b)}
 // Each world keeps its own gold, items and level, so travelling both ways loses nothing
@@ -288,15 +302,20 @@ function draw(){
   w.onclick=()=>{travel();save();setup();hub(S.world===2?'🌌 أنت في العالم الثاني':'🏅 أنت في العالم الأول')};
   $('shop').textContent='';$('tabs').textContent='';
   for(const k in TABS){const b=document.createElement('button');b.textContent=TABS[k];b.className=k===tab?'on':'';b.onclick=()=>{tab=k;draw()};$('tabs').append(b)}
-  if(tab==='mode')for(let n=1;n<=6;n++)card(n+' ضد '+n,n>3?'ساحة كبيرة وصخور تندس وراها':'ساحة عادية',0,()=>S.team=n,S.team===n);
+  if(tab==='mode')card('🏅 لعب مصنف',RANKS[rank()]+'، '+(S.rp||0)+' نقطة',0,()=>ranked=true,ranked);
+  if(tab==='mode')for(let n=1;n<=6;n++)card(n+' ضد '+n,n>3?'ساحة كبيرة وصخور تندس وراها':'ساحة عادية',0,()=>{S.team=n;ranked=false},!ranked&&S.team===n);
   if(tab==='closet')for(const[list,key,got,word]of[[HAIR,'hair','hairs','الشعر'],[TINT,'tint','tints','لون الشعر'],[FIT,'fit','fits','الملابس']])list.forEach(([n,c],i)=>{const has=S[got].includes(i);card(n,word,has?0:c,()=>{if(!has)S[got]=[...S[got],i];S[key]=i},S[key]===i)});
-  if(tab==='heroes')HEROES.forEach((h,i)=>{if(S.world===2?i>0&&i<10:i>9)return;const has=S.heroes.includes(i);card(h.name,h.info,has?0:h.cost,()=>{if(!has)S.heroes=[...S.heroes,i];S.hero=i},S.hero===i)});
-  if(tab==='swords')SW.forEach(([n,c,m],i)=>{if(S.world===2?i<13:i>12)return;const has=S.own.includes(i);card(n,'القوة ×'+m,has?0:c,()=>{if(!has)S.own.push(i);S.sword=i},S.sword===i)});
+  if(tab==='heroes')HEROES.forEach((h,i)=>{if(([PHERO,VHERO].includes(i)&&!S.heroes.includes(i))||(![PHERO,VHERO].includes(i)&&(S.world===2?i>0&&i<10:i>9)))return;const has=S.heroes.includes(i);card(h.name,h.info,has?0:h.cost,()=>{if(!has)S.heroes=[...S.heroes,i];S.hero=i},S.hero===i)});
+  if(tab==='swords')SW.forEach(([n,c,m],i)=>{if(([PSW,VSW].includes(i)&&!S.own.includes(i))||(![PSW,VSW].includes(i)&&(S.world===2?i<13:i>12)))return;const has=S.own.includes(i);card(n,'القوة ×'+m,has?0:c,()=>{if(!has)S.own.push(i);S.sword=i},S.sword===i)});
   if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
     const b=$('shop').lastChild;b.className=on?'sel':'';if(has)b.lastChild.textContent=on?'✓ مجهزة، اضغط للإزالة':S.eq.length<3?'اضغط للتجهيز':'شيل وحدة أول'}
   if(tab==='up'){card('صقل السلاح '+S.edge+'/200','ضرر +8%',S.edge<200?80+S.edge*60:0,()=>S.edge++,S.edge>=200);card('درع '+S.armor+'/200','صحة +20',S.armor<200?80+S.armor*60:0,()=>S.armor++,S.armor>=200)}
   if(tab==='mode'&&S.done&&S.world!==2)card('🌌 العالم الثاني','أغراضك هنا تبقى محفوظة',0,travel,false);
   if(tab==='res')for(const[k,n,info,base]of RES){const v=S.res[k]||0;card(n+' '+v+'/10',info,v<10?base*(v+1):0,()=>S.res={...S.res,[k]:v+1},v>=10)}
+  if(tab==='honor')honorTab();
+  if(tab==='pass')passTab();
+  if(tab==='store')storeTab();
+  if(tab==='mis')missionTab();
   if(tab==='friends')friendsTab();
   if(tab==='gift')giftTab();
   if(tab==='all')allClans();
@@ -377,11 +396,58 @@ function giftTab(){const d=document.createElement('div');d.style.gridColumn='1/-
   d.innerHTML='<p id="gm"></p><input id="gc" '+inp+' placeholder="رمز صديقك"><input id="gn" '+inp+' placeholder="كم ذهب؟"><button id="gs">🎁 أهدِ</button>';
   $('shop').append(d);$('gm').textContent=giftMsg||'رمزك: '+S.pid+'. اكتب رمز صديقك، ولازم تكون لعبته مفتوحة';
   $('gs').onclick=()=>giftSend($('gc').value.trim(),Number($('gn').value))}
+// Season pass: XP from every match, 30 tiers, no real money
+const PSW=22,PHERO=12,tier=()=>Math.min(30,S.pass.xp/200|0),prize=t=>5000*t*(S.world===2?1000:1);
+function claim(){const P=S.pass;let g=0;
+  while(P.got<tier())g+=prize(++P.got);
+  while(P.vip&&P.vgot<tier()){const t=++P.vgot;g+=prize(t)*2;
+    if(t>=10&&!S.own.includes(PSW))S.own=[...S.own,PSW];if(t>=30&&!S.heroes.includes(PHERO))S.heroes=[...S.heroes,PHERO]}
+  S.gold+=g}
+function passTab(){const P=S.pass,t=tier();
+  card('🎁 استلم الجوائز','المستوى '+t+' من 30، '+(t<30?'XP '+(P.xp%200)+'/200':'خلص'),0,claim,!(t>P.got||(P.vip&&t>P.vgot)));
+  card('🛒 VIP PASS',P.vip?'مفعّل ✓':'فعّله من المتجر',0,()=>tab='store',P.vip);
+  const line=document.createElement('div');line.className='track';
+  for(let n=1;n<=30;n++){const c=document.createElement('div');c.className='col'+(n<=t?' on':'');
+    const free='💰 '+prize(n).toLocaleString('en'),vip=(n===10?'⚔️ سيف الباس':n===30?'🦸 بطل الباس':'👑 '+(prize(n)*2).toLocaleString('en'))+(P.vip?'':' 🔒');
+    c.innerHTML='<div class="gift'+(n<=P.got?' got':'')+'">'+free+(n<=P.got?' ✓':'')+'</div><div class="num"><b>'+n+'</b></div><div class="gift v'+(n<=P.vgot?' got':'')+'">'+vip+(n<=P.vgot?' ✓':'')+'</div>';line.append(c)}
+  $('shop').append(line)}
+// Store: VIP and the stronger VIP-only items
+const VSW=23,VHERO=13;
+function storeTab(){const vip=S.pass.vip,x=S.world===2?1000:1;
+  card('👑 VIP PASS',vip?'مفعّل':'جوائز زيادة وأغراض أقوى',vip?0:1000000*x,()=>S.pass.vip=true,vip);
+  card('⚡ مستوى باس','+200 XP',100000*x,()=>S.pass.xp+=200,S.pass.xp>=6000);
+  for(const[list,id,key,eq,name,info,cost]of[[S.own,VSW,'own','sword','⚔️ سيف VIP','القوة ×20',3000000],[S.heroes,VHERO,'heroes','hero','🦸 بطل VIP','صحة وضرر ×5',5000000]]){const has=list.includes(id);
+    card(name,vip||has?info:'يحتاج VIP',has?0:cost*x,()=>{if(!has)S[key]=[...S[key],id];S[eq]=id},S[eq]===id);if(!vip&&!has)$('shop').lastChild.disabled=true}}
+// Daily missions reset at midnight
+const MIS=[['play','العب جيمات',3],['win','افز',2],['boss','اهزم زعماء',1],['team','افز بقتال فرق',1],['kill','اقضِ على خصوم',5],['skill','استخدم مهارات',8],['clean','افز وصحتك فوق النص',1]];
+const mis=()=>{const day=new Date().toDateString();if(!S.mis||S.mis.day!==day)S.mis={day,play:0,win:0,boss:0,team:0,got:[]};return S.mis};
+// World 2 "easy" equals world 1 "hard"; world 2 "hard" is far tougher
+function missionTab(){const m=mis(),w2=S.world===2;
+  for(const[title,mults,xp]of[['🟢 مهمات سهلة',w2?[5,8]:[1,2],60],['🔴 مهمات صعبة',w2?[15,25]:[5,8],250]]){
+    const h=document.createElement('h3');h.textContent=title;h.style.gridColumn='1/-1';$('shop').append(h);
+    for(const x of mults)for(const[k,name,n]of MIS){const need=n*x,id=S.world+k+x,have=m[k]||0,done=m.got.includes(id),ready=have>=need,pts=xp*(w2?2:1),gold=need*1000*(w2?1000:1);
+      card((done?'✅ ':'')+name+' '+need,Math.min(have,need)+'/'+need+'، '+pts+' XP + '+gold.toLocaleString('en')+' ذهب',0,()=>{m.got.push(id);S.pass.xp+=pts;S.gold+=gold},done||!ready);
+      $('shop').lastChild.lastChild.textContent=done?'استلمتها':ready?'اضغط للاستلام':'لسه'}}}
+// Honor board: players publish their record as a GitHub issue titled "HONOR code"
+function honorTab(){if(S.wins==null)S.wins=S.done?1000:S.lv-1;
+  const other=S['w'+(S.world===2?1:2)]||{},my={pid:S.pid,name:clean(S.name)||'أنا',gold:S.gold+(other.gold||0),wins:S.wins};
+  const d=document.createElement('div');d.style.gridColumn='1/-1';$('shop').append(d);
+  const el=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;d.append(x);return x};
+  const show=(list,note)=>{d.textContent='';if(note)el('p',note);
+    for(const[title,key]of[['💰 أغنى 10','gold'],['⚔️ أكثر 10 فوز','wins']]){el('h3',title);
+      [...list].sort((a,b)=>b[key]-a[key]).slice(0,10).forEach((r,i)=>{const p=el('p',(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+clean(r.name)+' — '+Number(r[key]).toLocaleString('en'));if(r.pid===S.pid)p.style.color='#4fd1c5'})}
+    if(GH){const a=el('a','📢 انشر رقمي في الشرف');a.target='_blank';a.style.cssText='display:block;color:#ffb454;font-size:19px;margin:10px';
+      a.href='https://github.com/'+GH+'/issues/new?title='+encodeURIComponent('HONOR '+S.pid)+'&body='+encodeURIComponent(JSON.stringify(my))}};
+  if(!GH)return show([my],'قائمة كل اللاعبين تشتغل من رابط GitHub');
+  show([my],'جاري التحميل…');
+  fetch('https://api.github.com/repos/'+GH+'/issues?state=open&per_page=100').then(r=>{if(!r.ok)throw 0;return r.json()}).then(data=>{const seen=new Map([[my.pid,my]]);
+    for(const i of data){if(i.pull_request||!/^HONOR /.test(i.title))continue;try{const r=JSON.parse(i.body);if(!seen.has(r.pid)&&Number.isFinite(r.gold)&&Number.isFinite(r.wins))seen.set(r.pid,r)}catch(e){}}
+    show([...seen.values()])}).catch(()=>show([my],'ما قدرنا نقرأ القائمة، جرّب بعدين'))}
 function hub(t){
   $('hub').style.display='block';$('pad').style.display='none';size();
   $('msg').textContent=S.done2?'👑 سيد العالمين':t;$('gold').textContent=(S.acct?clean(S.name)+'، رمزك: '+S.pid+'، ':'')+'الذهب: '+S.gold.toLocaleString('en')+(S.done?'، 🏅 مختم اللعبة':'')+(S.world===2?'، 🌌 العالم الثاني':'')+'، بطلك: '+(HEROES[S.hero]||HEROES[0]).name;
   draw();$('code').value=btoa(encodeURIComponent(JSON.stringify(S)));
-  $('go').textContent=net?(net.host?(net.cs.length?'ابدأ المعركة':'بانتظار ربعك'):'صاحب الغرفة يبدأ'):'ادخل الجيم '+S.lv+' من 1000';$('go').disabled=!!net&&!(net.host&&net.cs.length);
+  $('go').textContent=net?(net.host?(net.cs.length?'ابدأ المعركة':'بانتظار ربعك'):'صاحب الغرفة يبدأ'):ranked?'🏅 ابدأ المصنفة':'ادخل الجيم '+S.lv+' من 1000';$('go').disabled=!!net&&!(net.host&&net.cs.length);
 }
 // Online teams over PeerJS: the room owner simulates, guests send moves and actions
 let net=null,tick=0;
@@ -452,7 +518,7 @@ function transfer(code){const note=t=>$('sm').textContent=t;
   if(out)peer.on('connection',c=>c.on('open',()=>{c.send(S);note('أرسلنا تقدمك')}))}
 $('tx').onclick=()=>transfer(null);$('rx').onclick=()=>transfer($('sc').value.trim());
 $('go').onclick=()=>{if(net){if(!net.host)return;net.go=makeGo();net.me=0;for(const c of net.cs)if(c.open)c.send({go:net.go,you:c.slot})}start()};
-function press(k,on){if(on&&run&&p.hp<=0)return;if(k&&k[0]==='s'&&k.length===2){k=Object.keys(p.sk)[+k[1]];if(!k)return}if(on&&run&&net&&!net.host)send({a:k});keys[k]=on;if(on&&run)doAct(p,k)}
+function press(k,on){if(on&&run&&p.hp<=0)return;if(k&&k[0]==='s'&&k.length===2){k=Object.keys(p.sk)[+k[1]];if(!k)return}if(on&&run&&net&&!net.host)send({a:k});keys[k]=on;if(on&&run){if(SK[k]&&p.sk[k]&&!(p.cd[k]>0)){const m=mis();m.skill=(m.skill||0)+1}doAct(p,k)}}
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=v=>{v.preventDefault();b.setPointerCapture(v.pointerId);press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.k,false);b.oncontextmenu=v=>v.preventDefault()});
 const map={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'jump',ShiftLeft:'block',KeyZ:'fast',KeyX:'heavy',KeyQ:'s0',KeyE:'s1',KeyR:'s2',Digit1:'s0',Digit2:'s1',Digit3:'s2',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',KeyC:'counter',KeyJ:'fast',KeyK:'heavy'};
 // Controller support (standard gamepad layout) and hiding touch controls on PC
