@@ -412,6 +412,7 @@ function claim(){const P=S.pass;let g=0;
   S.gold+=g}
 function passTab(){const P=S.pass,t=tier();
   card('🎁 استلم الجوائز','المستوى '+t+' من 30، '+(t<30?'XP '+(P.xp%200)+'/200':'خلص'),0,claim,!(t>P.got||(P.vip&&t>P.vgot)));
+  card('🔄 إعادة الهدايا',P.got>=30&&(!P.vip||P.vgot>=30)?'يبدأ الباس من جديد':'تنفتح بعد ما تاخذ كل الجوائز',0,()=>{P.xp=P.got=P.vgot=0},!(P.got>=30&&(!P.vip||P.vgot>=30)));
   card('🛒 VIP PASS',P.vip?'مفعّل ✓':'فعّله من المتجر',0,()=>tab='store',P.vip);
   const line=document.createElement('div');line.className='track';
   for(let n=1;n<=30;n++){const c=document.createElement('div');c.className='col'+(n<=t?' on':'');
