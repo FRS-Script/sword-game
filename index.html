@@ -35,6 +35,7 @@ button:disabled{opacity:.4}
 <div id="help">WASD مشي، ماوس ضرب، مسافة قفز، Shift صد، C مضاد، 1 2 3 مهارات<br>اليد: A قفز، X ضربة، Y قوية، B صد، LB مضاد، RB LT RT مهارات</div><div id="joy"><div id="knob"></div></div><div id="btns">
 <button data-k="wave">موجة النار</button><button data-k="dash">اندفاع</button><button data-k="heal">شفاء</button>
 <button data-k="bolt">البرق</button><button data-k="storm">العاصفة</button><button data-k="shield">درع سحري</button>
+<button data-k="meteor">النيازك</button><button data-k="freeze">التجميد</button><button data-k="dragon">التنين</button><button data-k="divine">الأسطورة</button>
 <button data-k="block">صد</button><button data-k="heavy">ضربة قوية</button><button data-k="jump">قفز</button>
 <button data-k="counter">مضاد</button><button data-k="fast" style="grid-column:3">ضربة</button></div></div>
 <div id="login" style="display:none;position:fixed;inset:0;z-index:20;background:#1b1430;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:20px;text-align:center"><h2>اكتب اسم حسابك</h2><p>تقدمك القديم محفوظ مثل ما هو</p><input id="acct" maxlength="16" style="font-size:20px;padding:10px;width:100%;max-width:320px;text-align:center;user-select:text;-webkit-user-select:text"><button id="enter">دخول</button></div>
@@ -70,7 +71,7 @@ HEROES.push(hero('صقر الجليد','صحة وضرر عالي',50000,0x2a6a9a
 HEROES.push(hero('حارس المجرات','بطل العالم الثاني',50000000,0x0a1050,0x40ffff,true,12,8),hero('سيد الكون','الأسطورة المطلقة',3000000000,0x100018,0xff30c0,true,40,25));
 HEROES.push(hero('بطل الباس','حصري للـ VIP',0,0x5a3a00,0xfff0a0,true,3.5,3.5));
 HEROES.push(hero('بطل VIP','صحة وضرر خارقين',5000000,0x3a0060,0xffd23f,true,5,5));
-const SK={bolt:['البرق',900,480],storm:['العاصفة',1400,540],shield:['الدرع السحري',1100,720],wave:['موجة النار',250,300],dash:['اندفاع',150,200],heal:['شفاء',400,600]};
+const SK={meteor:['☄️ مطر النيازك',50000,900],freeze:['❄️ تجميد الزمن',100000,1200],dragon:['🐉 غضب التنين',500000,1500],divine:['👑 قوة الأسطورة',2000000,2400],bolt:['البرق',900,480],storm:['العاصفة',1400,540],shield:['الدرع السحري',1100,720],wave:['موجة النار',250,300],dash:['اندفاع',150,200],heal:['شفاء',400,600]};
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;document.body.prepend(R.domElement);
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const c=sky.getContext('2d'),g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#140f2e');g.addColorStop(.4,'#6b2e5c');g.addColorStop(.65,'#f08a4b');g.addColorStop(1,'#6b2e5c');c.fillStyle=g;c.fillRect(0,0,4,256)}
 const scene=new T.Scene();scene.background=new T.CanvasTexture(sky);scene.fog=new T.Fog(0x6b2e5c,16,45);
@@ -186,9 +187,10 @@ function puff(x,y,z,color,n,spread=.6){const m=glows[color]||(glows[color]=new T
     sparks.push({m:o,l:22+Math.random()*16,g:-.002,v:new T.Vector3((Math.random()-.5)*.03,.02+Math.random()*.04,(Math.random()-.5)*.03)})}}
 function hurt(o,d,push,from){
   if(o.hp<=0)return;
+  if(from.rage>0)d*=2;
   if(o.shield>0){d*=.3;push*=.3}
   if(o.counter>0){o.counter=0;from.hp=Math.max(0,from.hp-d*1.5);from.stun=45;from.move=null;puff(from.x,1,from.z,0xffffff,25,1);clang(1200,.35);return}
-  if(o.block&&Math.cos(o.g.rotation.y-Math.atan2(from.x-o.x,from.z-o.z))>0){d*=.2;push*=.3}else if(units.length<3||!(o.safe>frame)){o.stun=12;o.move=null;o.safe=frame+70}
+  if(o.block&&Math.cos(o.g.rotation.y-Math.atan2(from.x-o.x,from.z-o.z))>0){d*=.2;push*=.3}else if(units.length<3||!(o.safe>frame)){o.stun=Math.max(o.stun||0,12);o.move=null;o.safe=frame+70}
   fx(o,d);o.hp=Math.max(0,o.hp-d);const a=Math.atan2(o.x-from.x,o.z-from.z);o.x+=Math.sin(a)*push;o.z+=Math.cos(a)*push;
 }
 function act(f,k){
@@ -200,6 +202,11 @@ function act(f,k){
   if(k==='bolt'){clang(80,.5);for(let y=0;y<6;y+=.4)puff(o.x,y,o.z,0xbfd8ff,3,.3);if(far<14)hurt(o,22*f.dmg,.5,f)}
   if(k==='storm'){clang(220,.6);for(let q=0;q<6.3;q+=.4)puff(f.x+Math.cos(q)*3,.5,f.z+Math.sin(q)*3,0xb070ff,4,.8);if(far<4.5)hurt(o,28*f.dmg,2.5,f)}
   if(k==='shield'){f.shield=240;clang(700,.4)}
+  const foes=units.filter(u=>u.team!==f.team&&u.hp>0);
+  if(k==='meteor'){clang(60,.9);for(const u of foes){for(let y=0;y<8;y+=.6)puff(u.x,y,u.z,0xff6a10,3,.7);puff(u.x,.3,u.z,0xffc020,25,2.5);hurt(u,60*f.dmg,1.5,f)}}
+  if(k==='freeze'){clang(1400,.8);for(const u of foes){u.stun=200;u.move=null;u.block=false;puff(u.x,.5,u.z,0xbff0ff,40,1.4)}}
+  if(k==='dragon'){clang(45,1.2);for(let q=0;q<25;q+=.35)puff(f.x+Math.cos(q)*q*.45,.6,f.z+Math.sin(q)*q*.45,0xff3010,5,.9);for(const u of foes)if(Math.hypot(u.x-f.x,u.z-f.z)<12)hurt(u,110*f.dmg,3,f)}
+  if(k==='divine'){clang(600,1);f.hp=f.max;f.shield=f.rage=420;for(let y=0;y<6;y+=.3)puff(f.x,y,f.z,0xffd23f,6,1.6)}
   if(k==='heal'){f.hp=Math.min(f.max,f.hp+f.max*.3);f.glow=80;clang(520,.5)}
   if(k==='dash'){const d0=Math.hypot(o.x-f.x,o.z-f.z);for(let t=0;t<d0-1.4;t+=.35)puff(f.x+Math.sin(a)*t,.8,f.z+Math.cos(a)*t,0x39b8ff,5,.5);const n=Math.max(0,Math.hypot(o.x-f.x,o.z-f.z)-1.4);f.x+=Math.sin(a)*n;f.z+=Math.cos(a)*n;f.move='fast';f.t=4}
   if(k==='wave'){const m=mesh(scene,new T.TorusGeometry(.7,.16,8,20,Math.PI),new T.MeshBasicMaterial({color:0xff7a20}),f.x,.9,f.z);m.rotation.y=a;shots.push({m,a,o,dmg:18*f.dmg,t:80,from:f})}
@@ -208,7 +215,7 @@ function step(f,o){
   if(f.stun)f.stun--;for(const k in f.cd)f.cd[k]--;
   if(f.burn>0&&f.burn--%3===0){puff(f.x,.5,f.z,0xff5a10,3,.8);puff(f.x,1.3,f.z,0xffc020,1,.5)}
   if(f.glow>0&&f.glow--%3===0){for(let i=0;i<4;i++){const q=f.glow*.2+i*1.57;puff(f.x+Math.cos(q)*.8,.1+(80-f.glow)*.02,f.z+Math.sin(q)*.8,0x30ff70,2,.15)}}
-  if(f.counter>0)f.counter--;
+  if(f.counter>0)f.counter--;if(f.rage>0&&f.rage--%5===0)puff(f.x,.3,f.z,0xffd23f,4,1.2);
   if(f.shield>0&&f.shield--%8===0)puff(f.x,.4,f.z,0x40a0ff,4,1.4);
   if(f.y<.1&&f.ox!=null&&Math.hypot(f.x,f.z-7)<4){f.x=(f.x+f.ox)/2;f.z=(f.z+f.oz)/2;if(map0===MAPS[2])f.burn=Math.max(f.burn||0,6),f.hp=Math.max(0,f.hp-.08);else if(Math.hypot(f.x-f.ox,f.z-f.oz)>.01&&Math.random()<.2)puff(f.x,.1,f.z,0x9fe0ff,2,.6)}
   const r=Math.hypot(f.x,f.z);if(r>edge){f.x*=edge/r;f.z*=edge/r}
@@ -307,7 +314,7 @@ function draw(){
   if(tab==='closet')for(const[list,key,got,word]of[[HAIR,'hair','hairs','الشعر'],[TINT,'tint','tints','لون الشعر'],[FIT,'fit','fits','الملابس']])list.forEach(([n,c],i)=>{const has=S[got].includes(i);card(n,word,has?0:c,()=>{if(!has)S[got]=[...S[got],i];S[key]=i},S[key]===i)});
   if(tab==='heroes')HEROES.forEach((h,i)=>{if(([PHERO,VHERO].includes(i)&&!S.heroes.includes(i))||(![PHERO,VHERO].includes(i)&&(S.world===2?i>0&&i<10:i>9)))return;const has=S.heroes.includes(i);card(h.name,h.info,has?0:h.cost,()=>{if(!has)S.heroes=[...S.heroes,i];S.hero=i},S.hero===i)});
   if(tab==='swords')SW.forEach(([n,c,m],i)=>{if(([PSW,VSW].includes(i)&&!S.own.includes(i))||(![PSW,VSW].includes(i)&&(S.world===2?i<13:i>12)))return;const has=S.own.includes(i);card(n,'القوة ×'+m,has?0:c,()=>{if(!has)S.own.push(i);S.sword=i},S.sword===i)});
-  if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
+  if(tab==='skills')for(const k in SK){const has=!!S.sk[k],on=S.eq.includes(k);card(SK[k][0],{wave:'نار من بعيد',dash:'هجوم خاطف',heal:'يرجع 30% من صحتك',bolt:'صاعقة على الخصم',storm:'تطيّر القريب منك',shield:'يخفف الضرر 4 ثواني',meteor:'نيازك على كل الخصوم',freeze:'يجمّد كل الخصوم',dragon:'أقوى ضربة حولك',divine:'صحة كاملة وضرر مضاعف'}[k],has?0:SK[k][1],()=>{if(!has)S.sk={...S.sk,[k]:true};if(on)S.eq=S.eq.filter(x=>x!==k);else if(S.eq.length<3)S.eq=[...S.eq,k]},false);
     const b=$('shop').lastChild;b.className=on?'sel':'';if(has)b.lastChild.textContent=on?'✓ مجهزة، اضغط للإزالة':S.eq.length<3?'اضغط للتجهيز':'شيل وحدة أول'}
   if(tab==='up'){card('صقل السلاح '+S.edge+'/200','ضرر +8%',S.edge<200?80+S.edge*60:0,()=>S.edge++,S.edge>=200);card('درع '+S.armor+'/200','صحة +20',S.armor<200?80+S.armor*60:0,()=>S.armor++,S.armor>=200)}
   if(tab==='mode'&&S.done&&S.world!==2)card('🌌 العالم الثاني','أغراضك هنا تبقى محفوظة',0,travel,false);
@@ -429,6 +436,8 @@ function missionTab(){const m=mis(),w2=S.world===2;
       card((done?'✅ ':'')+name+' '+need,Math.min(have,need)+'/'+need+'، '+pts+' XP + '+gold.toLocaleString('en')+' ذهب',0,()=>{m.got.push(id);S.pass.xp+=pts;S.gold+=gold},done||!ready);
       $('shop').lastChild.lastChild.textContent=done?'استلمتها':ready?'اضغط للاستلام':'لسه'}}}
 // Honor board: players publish their record as a GitHub issue titled "HONOR code"
+// Refresh the honor board every 60 seconds while it is open
+setInterval(()=>{if(!run&&tab==='honor'&&!document.hidden)draw()},60000);
 function honorTab(){if(S.wins==null)S.wins=S.done?1000:S.lv-1;
   const other=S['w'+(S.world===2?1:2)]||{},my={pid:S.pid,name:clean(S.name)||'أنا',gold:S.gold+(other.gold||0),wins:S.wins};
   const d=document.createElement('div');d.style.gridColumn='1/-1';$('shop').append(d);
